@@ -100,6 +100,8 @@ blockquote {
     line-height: 1.6;
     border-left: 4px solid #ccc;
     background-color: #f9f9f9;
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 blockquote cite {
