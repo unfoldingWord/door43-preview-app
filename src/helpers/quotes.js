@@ -38,4 +38,8 @@ export const removeCurlyBrackets = (text) => (text || '').replace(/[{}]/g, '');
  * A bracket without its other half is dropped and its words are left as they are.
  */
 export const greyBracketedWords = (text) =>
-  removeCurlyBrackets((text || '').replace(/\}(\s+)\{/g, '$1').replace(/\{([^{}]*)\}/g, '<span style="color:#999">$1</span>'));
+  removeCurlyBrackets(
+    (text || '')
+      .replace(/\{([^{}]*)\}/g, '<span style="color:#999">$1</span>')
+      .replace(/<\/span>(\s+)<span style="color:#999">/g, '$1')
+  );
