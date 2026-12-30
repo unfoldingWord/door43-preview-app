@@ -18,6 +18,7 @@ import useFetchBookFiles from '@hooks/useFetchBookFiles';
 import { getSupportedBooks } from '@helpers/books';
 import { getRepoGitTrees } from '@helpers/dcsApi';
 import { verseObjectsToString } from 'uw-quote-helpers';
+import { greyBracketedWords } from '@helpers/quotes';
 import { convertNoteFromMD2HTML } from '@helpers/html';
 import { generateCopyrightAndLicenseHTML } from '@helpers/html';
 
@@ -409,7 +410,6 @@ export default function RcTranslationQuestions() {
           <h3 class="header tq-verse-header"><a href="#${verseLink}" class="header-link">${bookTitle} ${chapterStr}:${verseStr}</a></h3>
           <span class="header-title">${catalogEntry.title} :: ${bookTitle} ${chapterStr}:${verseStr}</span>
 `;
-          let scripture = {};
           const scriptureCells = [];
           for (let targetIdx in targetBibleCatalogEntries) {
             const targetBibleCatalogEntry = targetBibleCatalogEntries[targetIdx];
@@ -438,10 +438,10 @@ export default function RcTranslationQuestions() {
                 }
               }
             }
-            scripture[targetIdx] = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
+            const scriptureText = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
             scriptureCells.push({
               abbr: targetBibleCatalogEntry.abbreviation.toUpperCase(),
-              text: scripture[targetIdx] || '',
+              text: greyBracketedWords(scriptureText),
               bridge: usfmJSONVerseStr != verseStr ? `(vv${usfmJSONVerseStr})` : '',
             });
           }

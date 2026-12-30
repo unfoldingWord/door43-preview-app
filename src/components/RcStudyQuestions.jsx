@@ -20,7 +20,7 @@ import useFetchGLQuotesForTsvData from '@hooks/useFetchGLQuotesForTsvData';
 // Other imports
 import usfm from 'usfm-js';
 import { verseObjectsToString } from 'uw-quote-helpers';
-import { insertUnmatchedCurlyBracesInQuote } from '@helpers/quotes';
+import { greyBracketedWords, removeCurlyBrackets } from '@helpers/quotes';
 import { generateCopyrightAndLicenseHTML } from '@helpers/html';
 
 // Context imports
@@ -522,7 +522,6 @@ ${convertNoteFromMD2HTML(row.Question, expandedBooks[0], 'front')}
           <h3 class="header sq-verse-header"><a href="#${verseLink}" class="header-link">${bookTitle} ${chapterStr}:${verseStr}</a></h3>
           <span class="header-title">${catalogEntry.title} :: ${bookTitle} ${chapterStr}:${verseStr}</span>
 `;
-          let scripture = {};
           const scriptureCells = [];
           for (let targetIdx in targetBibleCatalogEntries) {
             const targetBibleCatalogEntry = targetBibleCatalogEntries[targetIdx];
@@ -551,10 +550,10 @@ ${convertNoteFromMD2HTML(row.Question, expandedBooks[0], 'front')}
                 }
               }
             }
-            scripture[targetIdx] = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
+            const scriptureText = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
             scriptureCells.push({
               abbr: targetBibleCatalogEntry.abbreviation.toUpperCase(),
-              text: scripture[targetIdx] || '',
+              text: greyBracketedWords(scriptureText),
               bridge: usfmJSONVerseStr != verseStr ? `(vv${usfmJSONVerseStr})` : '',
             });
           }
@@ -590,7 +589,7 @@ ${convertNoteFromMD2HTML(row.Question, expandedBooks[0], 'front')}
                     continue;
                   }
                   anyGl = true;
-                  const quote = insertUnmatchedCurlyBracesInQuote(row[glQuoteCol], scripture[targetIdx], quoteTokenDelimiter);
+                  const quote = removeCurlyBrackets(row[glQuoteCol]);
                   const tag = targetBibleCatalogEntry.abbreviation.toUpperCase();
                   const quoteHtml = Number(targetIdx) === 0 ? `<strong>${quote}</strong>` : quote;
                   quoteLines += `
