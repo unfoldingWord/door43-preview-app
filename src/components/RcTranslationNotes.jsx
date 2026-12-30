@@ -23,7 +23,7 @@ import useGenerateTranslationWordsFileContents from '@hooks/useGenerateTranslati
 // Other imports
 import usfm from 'usfm-js';
 import { verseObjectsToString } from 'uw-quote-helpers';
-import { insertUnmatchedCurlyBracesInQuote } from '@helpers/quotes';
+import { greyBracketedWords, removeCurlyBrackets } from '@helpers/quotes';
 import { generateCopyrightAndLicenseHTML } from '@helpers/html';
 
 // Context imports
@@ -891,7 +891,7 @@ export default function RcTranslationNotes() {
         <div class="article tn-front-intro-note" id="${link}">
           <span class="header-title">${catalogEntry.title} :: ${bookTitle} :: Introduction</span>
           <div class="tn-note-body">
-${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
+${convertNoteFromMD2HTML(removeCurlyBrackets(row.Note), expandedBooks[0], 'front')}
           </div>
         </div>
 `;
@@ -922,7 +922,7 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
             const article = `
           <div class="article tn-note-body" id="${link}">
             <span class="header-title">${catalogEntry.title} :: ${bookTitle} Introduction</span>
-            ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], chapterStr)}
+            ${convertNoteFromMD2HTML(removeCurlyBrackets(row.Note), expandedBooks[0], chapterStr)}
           </div>
 `;
             searchForRcLinks(rcLinksData, article, `<a href="#${link}">${row.Reference}</a>`);
@@ -953,7 +953,6 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
           <h3 class="header tn-verse-header"><a href="#${verseLink}" class="header-link">${bookTitle} ${chapterStr}:${verseStr}</a></h3>
           <span class="header-title">${catalogEntry.title} :: ${bookTitle} ${chapterStr}:${verseStr}</span>
 `;
-          let scripture = {};
           const scriptureCells = [];
           for (let targetIdx in targetBibleCatalogEntries) {
             const targetBibleCatalogEntry = targetBibleCatalogEntries[targetIdx];
@@ -982,10 +981,10 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
                 }
               }
             }
-            scripture[targetIdx] = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
+            const scriptureText = verseObjectsToString(usfmJSONs[targetIdx]?.chapters[chapterStr]?.[usfmJSONVerseStr]?.verseObjects || []);
             scriptureCells.push({
               abbr: targetBibleCatalogEntry.abbreviation.toUpperCase(),
-              text: scripture[targetIdx] || '',
+              text: greyBracketedWords(scriptureText),
               bridge: usfmJSONVerseStr != verseStr ? `(vv${usfmJSONVerseStr})` : '',
             });
           }
@@ -1027,7 +1026,7 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
                     continue;
                   }
                   anyGl = true;
-                  const quote = insertUnmatchedCurlyBracesInQuote(row[glQuoteCol], scripture[targetIdx], quoteTokenDelimiter);
+                  const quote = removeCurlyBrackets(row[glQuoteCol]);
                   const tag = targetBibleCatalogEntry.abbreviation.toUpperCase();
                   const quoteHtml = Number(targetIdx) === 0 ? `<strong>${quote}</strong>` : quote;
                   quoteLines += `
@@ -1053,7 +1052,7 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
               article += `
               <span class="header-title">${catalogEntry.title} :: ${bookTitle} ${row.Reference}</span>
               <div class="tn-note-body">
-                ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], chapterStr)}
+                ${convertNoteFromMD2HTML(removeCurlyBrackets(row.Note), expandedBooks[0], chapterStr)}
               </div>
 `;
               if (row.SupportReference) {
@@ -1092,7 +1091,7 @@ ${convertNoteFromMD2HTML(row.Note, expandedBooks[0], 'front')}
                 .map((entry, targetidx) => {
                   const glQuoteCol = `GLQuote${targetidx}`;
                   const glQuote = row[glQuoteCol]
-                    ? insertUnmatchedCurlyBracesInQuote(row[glQuoteCol], scripture[targetidx], quoteTokenDelimiter)
+                    ? removeCurlyBrackets(row[glQuoteCol])
                     : `${row.Quote} (ORIG QUOTE)`;
                   return `<td class="tn-verse-twl-cell"><a href="${row.TWLink}">${glQuote}</a></td>`;
                 })
