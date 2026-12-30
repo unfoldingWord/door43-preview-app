@@ -67,6 +67,20 @@ docker run -p 3000:3000 --env-file .env door43-preview-app
 docker run -p 8080:3000 --env-file .env door43-preview-app
 ```
 
+## Published Images
+
+GitHub Actions (`.github/workflows/docker-images.yml`) builds the image and pushes it to
+Docker Hub as `unfoldingword/door43-preview-app`:
+
+| When | Tags |
+|------|------|
+| Push to `main` | `latest` |
+| Release published (e.g. `v1.4.2`) | `stable`, `1.4.2`, `1.4`, `1` |
+| Pull request into `main` | none (builds only, to check that the image still builds) |
+
+The workflow logs in with the `DOCKER_BUILD_USERNAME` and `DOCKER_BUILD_TOKEN` repository
+secrets. To run a failed build again, use **Re-run jobs** on its run in the Actions tab.
+
 ## API Endpoints
 
 The server exposes the following endpoints:

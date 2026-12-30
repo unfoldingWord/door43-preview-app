@@ -1,0 +1,88 @@
+name: Build & push Docker images
+
+# Builds and pushes the app image with the same tagging scheme as develop:
+#   push develop      -> :develop
+#   push main         -> :latest
+#   release published -> :stable, :<major>, :<major>.<minor>, :<major>.<minor>.<patch>
+#                        (semver taken from the release tag, e.g. v1.4.2;
+#                        a pre-release doesn't move :stable)
+#   pull request      -> builds only, pushes nothing
+#
+# A release runs the copy of this file at the release's tag, so it must be on the
+# branch before the release is made.
+#
+# Image: docker.io/unfoldingword/door43-preview-app. Replaces Docker Hub's autobuild
+# service, which Docker retires on April 1, 2027; still pushes to Docker Hub.
+#
+# develop's copy also builds door43-preview-weasyprint. That service isn't on this
+# branch. When a branch that has weasyprint-service/ is merged with this one, keep
+# the door43-preview-weasyprint matrix entry.
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+env:
+  # Docker Hub org/namespace. Login uses the DOCKER_BUILD_USERNAME / DOCKER_BUILD_TOKEN
+  # repo secrets (a Docker Hub user + access token with push to this org).
+  NAMESPACE: unfoldingword
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: door43-preview-app
+            context: .
+            file: ./Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          # No `registry:` -> defaults to Docker Hub (docker.io).
+          username: ${{ secrets.DOCKER_BUILD_USERNAME }}
+          password: ${{ secrets.DOCKER_BUILD_TOKEN }}
+
+      - name: Compute tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.NAMESPACE }}/${{ matrix.name }}
+          # Without this, the semver tags below also move :latest on every release.
+          flavor: latest=false
+          # Branch tags are gated by ref; the semver tags only apply on a release.
+          tags: |
+            type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=stable,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name != 'pull_request' }}
+          # EC2 prod is amd64; add linux/arm64 (with QEMU) here if needed.
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
